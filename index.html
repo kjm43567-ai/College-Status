@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>College Applications</title>
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--text:#222;--muted:#6b6b6b;--line:#e4e2dc;--acc:#2e7d4f;--rej:#c0392b;--wait:#d68910;--pen:#7f8c9a;--btn:#2b4c7e;--btnt:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181b;--card:#222428;--text:#eee;--muted:#a0a3a8;--line:#363940;--acc:#4cc27f;--rej:#ef6b5b;--wait:#f0b44a;--pen:#8d98a5;--btn:#6a93d4;--btnt:#111;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17181b;--card:#222428;--text:#eee;--muted:#a0a3a8;--line:#363940;--acc:#4cc27f;--rej:#ef6b5b;--wait:#f0b44a;--pen:#8d98a5;--btn:#6a93d4;--btnt:#111;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.5}
+main{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{text-align:center;padding:10px 4px;border-radius:10px;border:1px solid var(--line)}
+.stat b{display:block;font-size:26px}
+.stat span{font-size:13px;color:var(--muted)}
+.stat small{display:block;font-size:13px;font-weight:600}
+.bar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--line);margin:14px 0 8px}
+.bar div{height:100%}
+.note{font-size:13px;color:var(--muted)}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+input,select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;font-size:15px}
+button{padding:10px 14px;border:0;border-radius:8px;background:var(--btn);color:var(--btnt);font:inherit;font-weight:600;cursor:pointer}
+button.ghost{background:none;color:var(--muted);border:1px solid var(--line);font-weight:400;padding:6px 10px;font-size:13px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);font-size:14px}
+th{color:var(--muted);font-weight:500;font-size:12px}
+td select{padding:6px;font-size:14px;font-weight:600}
+.s-Accepted{color:var(--acc)}.s-Rejected{color:var(--rej)}.s-Waitlisted{color:var(--wait)}.s-Pending{color:var(--pen)}
+.empty{text-align:center;color:var(--muted);padding:24px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+h2{font-size:16px;margin:0}
+@media(max-width:480px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<h1>🎓 College Applications</h1>
+<p class="sub">Add the schools applied to and update each decision. Acceptance and rejection rates are calculated automatically.</p>
+
+<div class="card">
+  <div class="stats" id="stats"></div>
+  <div class="bar" id="bar"></div>
+  <div class="note" id="note"></div>
+</div>
+
+<div class="card">
+  <form id="f">
+    <div><label>University</label><input id="school" required placeholder="e.g. University of Toronto"></div>
+    <div><label>Country</label><input id="country" required placeholder="e.g. Canada"></div>
+    <div><label>Decision date</label><input id="date" type="date"></div>
+    <div><label>Decision</label>
+      <select id="decision"><option>Pending</option><option>Accepted</option><option>Rejected</option><option>Waitlisted</option></select></div>
+    <button type="submit">Add</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="row"><h2>Applications</h2>
+    <button class="ghost" id="sort">Sort by date</button></div>
+  <div class="wrap"><table>
+    <thead><tr><th>University</th><th>Country</th><th>Decision date</th><th>Decision</th><th></th></tr></thead>
+    <tbody id="list"></tbody>
+  </table></div>
+  <p class="note">Note: data is saved only in this device’s browser and won’t appear on other devices.</p>
+</div>
+</main>
+<script>
+var KEY="college-apps-v1", apps=[];
+try{var raw=localStorage.getItem(KEY); if(raw) apps=JSON.parse(raw)||[];}catch(e){apps=[];}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(apps));}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function pct(n,t){return t?Math.round(n/t*100):0;}
+var DEC=["Pending","Accepted","Rejected","Waitlisted"];
+var KO={"결과대기":"Pending","합격":"Accepted","불합격":"Rejected","대기자":"Waitlisted"};
+apps.forEach(function(a){if(KO[a.decision])a.decision=KO[a.decision];});
+function render(){
+  var t=apps.length, c={};
+  DEC.forEach(function(d){c[d]=apps.filter(function(a){return a.decision===d;}).length;});
+  var decided=c["Accepted"]+c["Rejected"]+c["Waitlisted"];
+  document.getElementById("stats").innerHTML=
+    '<div class="stat"><b>'+t+'</b><span>Total applied</span></div>'+
+    '<div class="stat"><b class="s-Accepted">'+c["Accepted"]+'</b><span>Accepted</span><small class="s-Accepted">'+pct(c["Accepted"],t)+'%</small></div>'+
+    '<div class="stat"><b class="s-Rejected">'+c["Rejected"]+'</b><span>Rejected</span><small class="s-Rejected">'+pct(c["Rejected"],t)+'%</small></div>'+
+    '<div class="stat"><b class="s-Pending">'+(c["Pending"]+c["Waitlisted"])+'</b><span>Awaiting</span><small class="s-Pending">'+pct(c["Pending"]+c["Waitlisted"],t)+'%</small></div>';
+  document.getElementById("bar").innerHTML=t?
+    '<div style="width:'+c["Accepted"]/t*100+'%;background:var(--acc)"></div>'+
+    '<div style="width:'+c["Rejected"]/t*100+'%;background:var(--rej)"></div>'+
+    '<div style="width:'+c["Waitlisted"]/t*100+'%;background:var(--wait)"></div>'+
+    '<div style="width:'+c["Pending"]/t*100+'%;background:var(--pen)"></div>':'';
+  document.getElementById("note").textContent=t?
+    ('Percentages are out of all applications. Of the '+decided+' with a result, '+pct(c["Accepted"],decided)+'% were accepted (waitlisted: '+c["Waitlisted"]+').'):'No applications yet. Add one below.';
+  var h='';
+  apps.forEach(function(a,i){
+    h+='<tr><td>'+esc(a.school)+'</td><td>'+esc(a.country)+'</td><td>'+esc(a.date||'-')+'</td><td><select data-i="'+i+'" class="s-'+a.decision+'">'+
+      DEC.map(function(d){return '<option'+(d===a.decision?' selected':'')+'>'+d+'</option>';}).join('')+
+      '</select></td><td><button class="ghost" data-del="'+i+'">Delete</button></td></tr>';
+  });
+  document.getElementById("list").innerHTML=h||'<tr><td colspan="5" class="empty">The list is empty</td></tr>';
+}
+document.getElementById("f").addEventListener("submit",function(e){
+  e.preventDefault();
+  apps.push({school:school.value.trim(),country:country.value.trim(),date:date.value,decision:decision.value});
+  save();render();e.target.reset();
+});
+document.getElementById("list").addEventListener("change",function(e){
+  var i=e.target.getAttribute("data-i"); if(i===null)return;
+  apps[i].decision=e.target.value;save();render();
+});
+document.getElementById("list").addEventListener("click",function(e){
+  var i=e.target.getAttribute("data-del"); if(i===null)return;
+  if(e.target.getAttribute("data-sure")!=="1"){e.target.setAttribute("data-sure","1");e.target.textContent="Click again to delete";return;}
+  apps.splice(i,1);save();render();
+});
+document.getElementById("sort").addEventListener("click",function(){
+  apps.sort(function(a,b){return (a.date||"9999").localeCompare(b.date||"9999");});save();render();
+});
+render();
+</script>
+</body>
+</html>
